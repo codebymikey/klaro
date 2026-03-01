@@ -4,10 +4,60 @@ import Services from './services';
 import Purposes from './purposes';
 import Text from './text';
 
+const focuableTags = [
+    "a[href]:not([tabIndex='-1'])",
+    "area[href]:not([tabIndex='-1'])",
+    "input:not([disabled]):not([tabIndex='-1'])",
+    "select:not([disabled]):not([tabIndex='-1'])",
+    "textarea:not([disabled]):not([tabIndex='-1'])",
+    "button:not([disabled]):not([tabIndex='-1'])",
+    "iframe:not([tabIndex='-1'])",
+    "[tabIndex]:not([tabIndex='-1'])",
+    "[contentEditable=true]:not([tabIndex='-1'])"
+  ].join(',')
+
 export default class ConsentModal extends React.Component {
+
+    constructor(props) {
+        super(props);
+        this.handleKeyPress = this.handleKeyPress.bind(this);
+    }
+
     componentDidMount() {
-        if(this.consentModalRef) {
-            this.consentModalRef.focus();
+        if (this.closeButtonRef) {
+            this.closeButtonRef.focus();
+        }
+        window.addEventListener('keydown', this.handleKeyPress)
+    }
+
+    componentWillUnmount() {
+        window.removeEventListener('keydown', this.handleKeyPress);
+    }
+
+    handleKeyPress(event) {
+        if (event.key === 'Tab' || event.keyCode === 9) {
+            if (!this.consentModalRef) {
+                return
+            }
+            // Get all focusable elements inside the container
+            const focusableElements = this.consentModalRef.querySelectorAll(focuableTags);
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+    
+            // If Shift + Tab on the first focusable element, move focus to the last
+            if (event.shiftKey && document.activeElement === firstElement) {
+                event.preventDefault();
+                lastElement.focus();
+            }
+            else if (!event.shiftKey && document.activeElement === lastElement) {
+                // If we're Tabbing on the last focusable element, move focus back to the first
+                event.preventDefault();
+                firstElement.focus();
+            }
+        }
+        else if (event.key === 'Escape' || event.keyCode === 27) {
+            // Hide the current modal.
+            this.props.hide();
         }
     }
 
@@ -38,7 +88,7 @@ export default class ConsentModal extends React.Component {
                     onClick={hide}
                     tabIndex="0"
                     ref={(div) => {
-                        this.consentModalRef = div;
+                        this.closeButtonRef = div;
                     }}
                 >
                     <Close t={t} />
@@ -121,7 +171,7 @@ export default class ConsentModal extends React.Component {
             <div className="cm-modal cm-klaro">
                 <div className="cm-header">
                     {closeLink}
-                    <h1 className="title">
+                    <h1 id="cm-model-title" className="title">
                         <Text
                             config={config}
                             text={t(['consentModal', 'title'])}
@@ -167,11 +217,26 @@ export default class ConsentModal extends React.Component {
             </div>
         );
 
+        let modalProps = {};
+        if (config.noticeAsModal) {
+            modalProps = {
+                role: 'dialog',
+                tabIndex: '-1',
+                ariaModal: true,
+                ariaLabelledBy: 'cm-model-title',
+                ariaDescribedBy: 'id-cookie-notice',
+                ref: (div) => {
+                    this.consentModalRef = div;
+                }
+            }
+        }
+        console.log(config);
+
         if (embedded)
-            return <div id="cookieScreen" className="cookie-modal cm-embedded">{innerModal}</div>;
+            return <div id="cookieScreen" className="klaro-consent-modal klaro-consent-modal--embed cookie-modal cm-embedded" {...modalProps}>{innerModal}</div>;
 
         return (
-            <div id="cookieScreen" className="cookie-modal">
+            <div id="cookieScreen" className="klaro-consent-modal cookie-modal" {...modalProps}>
                 <div className="cm-bg" onClick={hide} />
                 {innerModal}
             </div>

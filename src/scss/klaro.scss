@@ -389,7 +389,6 @@
 
             .cn-learn-more {
                 display: inline-block;
-                flex-grow: 1;
             }
 
             .cn-buttons {
@@ -416,7 +415,7 @@
                 display: flex;
                 flex-flow: row;
                 flex-wrap: wrap;
-                justify-content: right;
+                justify-content: space-between;
                 align-items: baseline;
 
                 a,

@@ -26,6 +26,7 @@ export default class ConsentNotice extends React.Component {
         if (this.noticeRef) {
             this.noticeRef.focus();
         }
+        // @todo keep focus if within modal.
     }
 
     executeButtonClicked = (setChangedAll, changedAllValue, eventType) => {
@@ -224,25 +225,32 @@ export default class ConsentNotice extends React.Component {
                 />
             );
 
+        const showNoticeTitle = t(['!', 'consentNotice', 'title']) && config.showNoticeTitle;
+
         const notice = (
             <div
                 role="dialog"
                 aria-describedby="id-cookie-notice"
-                aria-labelledby="id-cookie-title"
+                aria-labelledby={showNoticeTitle ? "id-cookie-title" : undefined}
+                aria-label={showNoticeTitle ? undefined : t(['consentNotice', 'title'])}
+                aria-modal={noticeAsModal ? true : undefined}
                 id="klaro-cookie-notice"
                 tabIndex="0"
                 autofocus={config.autoFocus}
                 ref={(div) => {
                     this.noticeRef = div;
                 }}
-                className={`cookie-notice ${
-                    !noticeIsVisible && !testing ? 'cookie-notice-hidden' : ''
-                } ${noticeAsModal ? 'cookie-modal-notice' : ''} ${
-                    embedded ? 'cn-embedded' : ''
-                }`}
+                className={
+                    [
+                        'cookie-notice',
+                        !noticeIsVisible && !testing && 'cookie-notice-hidden',
+                        noticeAsModal && 'cookie-modal-notice',
+                        embedded && 'cn-embedded',
+                    ].filter(Boolean).join(' ')
+                }
             >
                 <div className="cn-body">
-                    {t(['!', 'consentNotice', 'title']) && config.showNoticeTitle && (
+                    {showNoticeTitle && (
                         <h2 id="id-cookie-title">
                             {t(['consentNotice', 'title'])}
                         </h2>
@@ -275,7 +283,7 @@ export default class ConsentNotice extends React.Component {
         if (!noticeAsModal) return notice;
 
         return (
-            <div id="cookieScreen" className="cookie-modal">
+            <div id="cookieScreen" className="klaro-consent-notice cookie-modal">
                 <div className="cm-bg" />
                 {notice}
             </div>
